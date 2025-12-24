@@ -4,3 +4,5 @@ server.log
 .DS_Store
 wines_raw.csv
 data/wines_raw.csv
+wines_raw.json
+data/wines_raw.json
