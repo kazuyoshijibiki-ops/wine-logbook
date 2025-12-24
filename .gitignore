@@ -2,3 +2,5 @@ node_modules/
 wine-logbook.db
 server.log
 .DS_Store
+wines_raw.csv
+data/wines_raw.csv
