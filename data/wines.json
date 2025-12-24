@@ -3,7 +3,7 @@
   {"name":"Chablis","country":"France","type":"白","vintage":"2019","grape":"Chardonnay","producer":"Domaine B"},
   {"name":"Cotes du Rhone","country":"France","type":"赤","vintage":"2020","grape":"Grenache / Syrah","producer":"Maison C"},
   {"name":"Sancerre Blanc","country":"France","type":"白","vintage":"2021","grape":"Sauvignon Blanc","producer":"Domaine D"},
-  {"name":"Barolo","country":"Italy","type":"赤","vintage":"2017","grape":"Nebbiolo","producer":"Cantina E"},
+  {"name":"Barolo","name_ja":"バローロ","aliases":["バロナーク"],"country":"Italy","type":"赤","vintage":"2017","grape":"Nebbiolo","producer":"Cantina E"},
   {"name":"Chianti Classico","country":"Italy","type":"赤","vintage":"2019","grape":"Sangiovese","producer":"Tenuta F"},
   {"name":"Soave Classico","country":"Italy","type":"白","vintage":"2020","grape":"Garganega","producer":"Cantina G"},
   {"name":"Rioja Crianza","country":"Spain","type":"赤","vintage":"2018","grape":"Tempranillo","producer":"Bodega H"},

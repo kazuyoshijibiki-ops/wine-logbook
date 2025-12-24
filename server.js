@@ -290,6 +290,8 @@ app.get("/api/wines", (req, res) => {
   const items = winesData.filter((wine) => {
     const haystack = [
       wine.name,
+      wine.name_ja,
+      Array.isArray(wine.aliases) ? wine.aliases.join(" ") : "",
       wine.country,
       wine.type,
       wine.vintage,

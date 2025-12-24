@@ -138,8 +138,9 @@ function renderWineSuggestions(items) {
   cachedWineSuggestions = items;
   items.forEach((wine) => {
     const option = document.createElement("option");
-    option.value = wine.name;
-    option.label = `${wine.country} / ${wine.type} / ${wine.vintage}`;
+    option.value = wine.name_ja || wine.name;
+    const displayName = wine.name_ja ? `${wine.name_ja} / ${wine.name}` : wine.name;
+    option.label = `${displayName} • ${wine.country} / ${wine.type} / ${wine.vintage}`;
     wineSuggestions.appendChild(option);
   });
 }
@@ -172,11 +173,21 @@ async function applyWineAutofill(name) {
   if (!name) return;
   const lower = name.toLowerCase();
   let wine = cachedWineSuggestions.find(
-    (item) => item.name.toLowerCase() === lower
+    (item) =>
+      item.name.toLowerCase() === lower ||
+      (item.name_ja && item.name_ja.toLowerCase() === lower) ||
+      (Array.isArray(item.aliases) &&
+        item.aliases.some((alias) => alias.toLowerCase() === lower))
   );
   if (!wine) {
     const items = await fetchWineSuggestions(name);
-    wine = items.find((item) => item.name.toLowerCase() === lower);
+    wine = items.find(
+      (item) =>
+        item.name.toLowerCase() === lower ||
+        (item.name_ja && item.name_ja.toLowerCase() === lower) ||
+        (Array.isArray(item.aliases) &&
+          item.aliases.some((alias) => alias.toLowerCase() === lower))
+    );
   }
   if (!wine) return;
   countryInput.value = wine.country || "";
@@ -243,9 +254,21 @@ wineNameInput.addEventListener("input", (event) => {
     wineSuggestions.innerHTML = "";
     return;
   }
+  const matched = cachedWineSuggestions.find(
+    (item) => item.name.toLowerCase() === query.toLowerCase()
+  );
+  if (matched) {
+    applyWineAutofill(matched.name);
+  }
   searchTimer = setTimeout(async () => {
     const items = await fetchWineSuggestions(query);
     renderWineSuggestions(items);
+    const exact = items.find(
+      (item) => item.name.toLowerCase() === query.toLowerCase()
+    );
+    if (exact) {
+      applyWineAutofill(exact.name);
+    }
   }, 200);
 });
 
