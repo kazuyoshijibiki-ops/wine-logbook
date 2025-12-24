@@ -1,0 +1,4 @@
+node_modules/
+wine-logbook.db
+server.log
+.DS_Store

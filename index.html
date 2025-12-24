@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wine Logbook</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">WL</span>
+        <div>
+          <p class="brand-sub">ワイン自己評価</p>
+          <h1>Wine Logbook</h1>
+        </div>
+      </div>
+      <nav class="top-actions">
+        <button class="ghost">マイページ</button>
+        <button class="primary">新規レビュー</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="panel" id="form-panel">
+        <div class="overall-row">
+          <div class="overall-block">
+            <h3>総合評価</h3>
+            <div class="overall-panel">
+              <label class="full">
+                0.0〜5.0（満点5.0）
+                <div class="range-row">
+                  <input
+                    type="range"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value="3.5"
+                    name="overall"
+                    id="overall-range"
+                  />
+                  <span class="overall-readout">
+                    <span class="stars" id="overall-stars" style="--rating: 3.5"></span>
+                    <span id="overall-value" class="overall-value">3.5</span>
+                  </span>
+                </div>
+              </label>
+              <div class="overall-actions">
+                <div class="links" id="purchase-links"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h3>ワイン基本情報</h3>
+        <form id="wine-form">
+          <div class="type-picker" id="type-picker">
+            <span class="type-label">種類</span>
+            <label class="type-pill"><input type="radio" name="type" value="赤" />赤</label>
+            <label class="type-pill"><input type="radio" name="type" value="白" />白</label>
+            <label class="type-pill"><input type="radio" name="type" value="ロゼ" />ロゼ</label>
+            <label class="type-pill"><input type="radio" name="type" value="泡" />泡</label>
+            <label class="type-pill"><input type="radio" name="type" value="オレンジ" />オレンジ</label>
+            <label class="type-pill"><input type="radio" name="type" value="酒精強化" />酒精強化</label>
+            <label class="type-pill"><input type="radio" name="type" value="その他" />その他</label>
+          </div>
+          <p class="helper">タイプを選ぶと品種候補が切り替わります</p>
+          <div class="grid">
+            <label>
+              ワイン名
+              <input
+                name="name"
+                id="wine-name"
+                list="wine-suggestions"
+                placeholder="ブルゴーニュ 2018"
+                required
+              />
+              <a
+                class="image-link"
+                id="image-search-link"
+                href="https://www.google.com/search?tbm=isch&q="
+                target="_blank"
+                rel="noopener"
+                >写真を検索</a
+              >
+            </label>
+            <label>
+              国
+              <input name="country" id="country-input" placeholder="フランス" required />
+            </label>
+            <label>
+              年代
+              <select name="vintage" id="vintage-select"></select>
+            </label>
+            <label>
+              品種（最大3種）
+              <div class="tag-input">
+                <input
+                  id="grape-input"
+                  list="grape-suggestions"
+                  placeholder="品種を入力して追加"
+                />
+                <button type="button" id="grape-add">追加</button>
+              </div>
+              <p class="helper">最大3つまで・Enterでも追加できます（リスト外も自由入力OK）</p>
+              <datalist id="grape-suggestions"></datalist>
+              <div class="tag-list" id="grape-tags"></div>
+              <input type="hidden" name="grape1" id="grape1" />
+              <input type="hidden" name="grape2" id="grape2" />
+              <input type="hidden" name="grape3" id="grape3" />
+            </label>
+            <label>
+              生産者
+              <input name="producer" id="producer-input" placeholder="ドメーヌA" />
+            </label>
+          </div>
+          <datalist id="wine-suggestions"></datalist>
+
+          <h3>香り</h3>
+          <div class="aroma-grid">
+            <label><input type="checkbox" name="aroma" value="果物" /> 果物</label>
+            <label><input type="checkbox" name="aroma" value="花" /> 花</label>
+            <label><input type="checkbox" name="aroma" value="植物" /> 植物</label>
+            <label><input type="checkbox" name="aroma" value="植物（染色系）" /> 植物（染色系）</label>
+            <label><input type="checkbox" name="aroma" value="スパイス1" /> スパイス1</label>
+            <label><input type="checkbox" name="aroma" value="スパイス2" /> スパイス2</label>
+            <label><input type="checkbox" name="aroma" value="ミネラル" /> ミネラル</label>
+            <label><input type="checkbox" name="aroma" value="オリとの接触" /> オリとの接触</label>
+            <label><input type="checkbox" name="aroma" value="オーク樽" /> オーク樽</label>
+          </div>
+
+          <h3>味わい（あなた / 先生）</h3>
+          <div class="taste-box">
+            <div class="taste-grid">
+              <div class="taste-item">
+                <p>① 甘/辛</p>
+                <div class="taste-selects">
+                  <select name="sweetness_self">
+                    <option value="">あなた</option>
+                    <option>辛口</option>
+                    <option>甘口</option>
+                  </select>
+                  <select name="sweetness_teacher">
+                    <option value="">先生</option>
+                    <option>辛口</option>
+                    <option>甘口</option>
+                  </select>
+                </div>
+              </div>
+              <div class="taste-item">
+                <p>② 酸味</p>
+                <div class="taste-selects">
+                  <select name="acidity_self">
+                    <option value="">あなた</option>
+                    <option>高い</option>
+                    <option>中程度</option>
+                    <option>低い</option>
+                  </select>
+                  <select name="acidity_teacher">
+                    <option value="">先生</option>
+                    <option>高い</option>
+                    <option>中程度</option>
+                    <option>低い</option>
+                  </select>
+                </div>
+              </div>
+              <div class="taste-item">
+                <p>③ 苦味</p>
+                <div class="taste-selects">
+                  <select name="bitterness_self">
+                    <option value="">あなた</option>
+                    <option>少ない</option>
+                    <option>中程度</option>
+                    <option>多い</option>
+                  </select>
+                  <select name="bitterness_teacher">
+                    <option value="">先生</option>
+                    <option>少ない</option>
+                    <option>中程度</option>
+                    <option>多い</option>
+                  </select>
+                </div>
+              </div>
+              <div class="taste-item">
+                <p>④ アルコール</p>
+                <div class="taste-selects">
+                  <select name="alcohol_self">
+                    <option value="">あなた</option>
+                    <option>低い</option>
+                    <option>やや低い</option>
+                    <option>中程度</option>
+                    <option>やや高い</option>
+                    <option>高い</option>
+                  </select>
+                  <select name="alcohol_teacher">
+                    <option value="">先生</option>
+                    <option>低い</option>
+                    <option>やや低い</option>
+                    <option>中程度</option>
+                    <option>やや高い</option>
+                    <option>高い</option>
+                  </select>
+                </div>
+              </div>
+              <div class="taste-item">
+                <p>⑤ ボディ</p>
+                <div class="taste-selects">
+                  <select name="body_self">
+                    <option value="">あなた</option>
+                    <option>ライト</option>
+                    <option>ミディアム</option>
+                    <option>フル</option>
+                  </select>
+                  <select name="body_teacher">
+                    <option value="">先生</option>
+                    <option>ライト</option>
+                    <option>ミディアム</option>
+                    <option>フル</option>
+                  </select>
+                </div>
+              </div>
+              <div class="taste-item">
+                <p>⑥ 余韻</p>
+                <div class="taste-selects">
+                  <select name="finish_self">
+                    <option value="">あなた</option>
+                    <option>短い</option>
+                    <option>やや短い</option>
+                    <option>中程度</option>
+                    <option>やや長い</option>
+                    <option>長い</option>
+                  </select>
+                  <select name="finish_teacher">
+                    <option value="">先生</option>
+                    <option>短い</option>
+                    <option>やや短い</option>
+                    <option>中程度</option>
+                    <option>やや長い</option>
+                    <option>長い</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <label class="full">
+            コメント
+            <input name="taste_note" placeholder="一言メモ" />
+          </label>
+
+          <div class="actions">
+            <button class="primary" type="submit">レビューを保存</button>
+            <span class="hint">保存先: サーバー（API接続時）</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel split">
+        <div>
+          <h3>あなた vs 先生</h3>
+          <div class="match-card" id="match-rate"></div>
+          <div class="compare" id="compare">
+            <!-- JS inject -->
+          </div>
+        </div>
+        <div>
+          <h3>他の人の感想</h3>
+          <div class="reviews" id="reviews"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <p>Wine Logbook — 自己評価と比較をシンプルに。</p>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
