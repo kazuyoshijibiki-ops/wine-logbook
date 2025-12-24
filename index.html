@@ -78,14 +78,12 @@
                 placeholder="ブルゴーニュ 2018"
                 required
               />
-              <a
-                class="image-link"
-                id="image-search-link"
-                href="https://www.google.com/search?tbm=isch&q="
-                target="_blank"
-                rel="noopener"
-                >写真を検索</a
-              >
+              <div class="suggestions" id="wine-suggestion-list"></div>
+              <div class="photo-panel">
+                <span class="label-sub">写真候補（3枚）</span>
+                <div class="photo-grid" id="photo-grid"></div>
+                <input type="hidden" name="image_url" id="image-url" />
+              </div>
             </label>
             <label>
               国
@@ -96,25 +94,28 @@
               <select name="vintage" id="vintage-select"></select>
             </label>
             <label>
-              品種（最大3種）
-              <div class="tag-input">
-                <input
-                  id="grape-input"
-                  list="grape-suggestions"
-                  placeholder="品種を入力して追加"
-                />
-                <button type="button" id="grape-add">追加</button>
+              生産者
+              <input name="producer" id="producer-input" placeholder="ドメーヌA" />
+            </label>
+            <label class="full-row">
+              <span class="label-title">品種</span>
+              <span class="label-sub">（最大3種）</span>
+              <div class="tag-row">
+                <div class="tag-input">
+                  <input
+                    id="grape-input"
+                    list="grape-suggestions"
+                    placeholder="品種を入力して追加"
+                  />
+                  <button type="button" id="grape-add">追加</button>
+                </div>
+                <div class="tag-list" id="grape-tags"></div>
               </div>
               <p class="helper">最大3つまで・Enterでも追加できます（リスト外も自由入力OK）</p>
               <datalist id="grape-suggestions"></datalist>
-              <div class="tag-list" id="grape-tags"></div>
               <input type="hidden" name="grape1" id="grape1" />
               <input type="hidden" name="grape2" id="grape2" />
               <input type="hidden" name="grape3" id="grape3" />
-            </label>
-            <label>
-              生産者
-              <input name="producer" id="producer-input" placeholder="ドメーヌA" />
             </label>
           </div>
           <datalist id="wine-suggestions"></datalist>

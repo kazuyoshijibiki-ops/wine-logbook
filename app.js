@@ -8,12 +8,14 @@ const overallValue = document.getElementById("overall-value");
 const overallStars = document.getElementById("overall-stars");
 const wineNameInput = document.getElementById("wine-name");
 const wineSuggestions = document.getElementById("wine-suggestions");
+const wineSuggestionList = document.getElementById("wine-suggestion-list");
 const grapeSuggestionList = document.getElementById("grape-suggestions");
 const vintageSelect = document.getElementById("vintage-select");
 const countryInput = document.getElementById("country-input");
 const producerInput = document.getElementById("producer-input");
-const imageSearchLink = document.getElementById("image-search-link");
 const typeRadios = Array.from(document.querySelectorAll('input[name="type"]'));
+const photoGrid = document.getElementById("photo-grid");
+const imageUrlInput = document.getElementById("image-url");
 const grapeInput = document.getElementById("grape-input");
 const grapeAdd = document.getElementById("grape-add");
 const grapeTags = document.getElementById("grape-tags");
@@ -35,6 +37,7 @@ overallRange.addEventListener("input", (event) => {
 
 let searchTimer = null;
 let cachedWineSuggestions = [];
+let currentPhotos = [];
 const grapeSuggestionsByType = {
   赤: [
     "カベルネ・ソーヴィニヨン",
@@ -143,11 +146,63 @@ function renderWineSuggestions(items) {
     option.label = `${displayName} • ${wine.country} / ${wine.type} / ${wine.vintage}`;
     wineSuggestions.appendChild(option);
   });
+  renderWineSuggestionList(items);
 }
 
-function updateImageSearchLink(name) {
-  const query = name ? encodeURIComponent(name) : "";
-  imageSearchLink.href = `https://www.google.com/search?tbm=isch&q=${query}`;
+function renderWineSuggestionList(items) {
+  wineSuggestionList.innerHTML = "";
+  if (!items.length) {
+    wineSuggestionList.style.display = "none";
+    return;
+  }
+  items.slice(0, 8).forEach((wine) => {
+    const item = document.createElement("div");
+    item.className = "suggestion-item";
+    const displayName = wine.name_ja || wine.name;
+    const detail = `${wine.country} / ${wine.type} / ${wine.vintage}`;
+    item.innerHTML = `${displayName}<span>${detail}</span>`;
+    item.dataset.value = displayName;
+    wineSuggestionList.appendChild(item);
+  });
+  wineSuggestionList.style.display = "flex";
+}
+
+function setSelectedPhoto(url) {
+  imageUrlInput.value = url || "";
+  Array.from(photoGrid.children).forEach((item) => {
+    item.classList.toggle("selected", item.dataset.url === url);
+  });
+}
+
+async function fetchPhotoSuggestions(query) {
+  try {
+    const response = await fetch(`/api/photos?query=${encodeURIComponent(query)}`);
+    if (!response.ok) throw new Error("API error");
+    const data = await response.json();
+    return data.items || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function renderPhotoGrid(items) {
+  currentPhotos = items.slice(0, 3);
+  photoGrid.innerHTML = "";
+  if (!currentPhotos.length) {
+    imageUrlInput.value = "";
+    return;
+  }
+  currentPhotos.forEach((photo) => {
+    const card = document.createElement("div");
+    card.className = "photo-item";
+    card.dataset.url = photo.url;
+    card.innerHTML = `
+      <img src="${photo.url}" alt="ワイン写真" loading="lazy" />
+      <button type="button" aria-label="写真を削除">×</button>
+    `;
+    photoGrid.appendChild(card);
+  });
+  setSelectedPhoto(currentPhotos[0].url);
 }
 
 function setTypeSelection(value) {
@@ -249,9 +304,10 @@ function populateVintageOptions() {
 wineNameInput.addEventListener("input", (event) => {
   const query = event.target.value.trim();
   clearTimeout(searchTimer);
-  updateImageSearchLink(query);
   if (!query) {
     wineSuggestions.innerHTML = "";
+    wineSuggestionList.style.display = "none";
+    renderPhotoGrid([]);
     return;
   }
   const matched = cachedWineSuggestions.find(
@@ -269,11 +325,44 @@ wineNameInput.addEventListener("input", (event) => {
     if (exact) {
       applyWineAutofill(exact.name);
     }
+    const photos = await fetchPhotoSuggestions(`${query} wine bottle`);
+    renderPhotoGrid(photos);
   }, 200);
 });
 
 wineNameInput.addEventListener("change", async (event) => {
   await applyWineAutofill(event.target.value.trim());
+});
+
+wineSuggestionList.addEventListener("mousedown", async (event) => {
+  const target = event.target.closest(".suggestion-item");
+  if (!target) return;
+  const value = target.dataset.value;
+  wineNameInput.value = value;
+  wineSuggestionList.style.display = "none";
+  await applyWineAutofill(value);
+});
+
+wineNameInput.addEventListener("blur", () => {
+  setTimeout(() => {
+    wineSuggestionList.style.display = "none";
+  }, 150);
+});
+
+photoGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  const item = event.target.closest(".photo-item");
+  if (!item) return;
+  if (button) {
+    const url = item.dataset.url;
+    currentPhotos = currentPhotos.filter((photo) => photo.url !== url);
+    renderPhotoGrid(currentPhotos);
+    if (currentPhotos.length === 1) {
+      setSelectedPhoto(currentPhotos[0].url);
+    }
+    return;
+  }
+  setSelectedPhoto(item.dataset.url);
 });
 
 document.querySelectorAll('input[name="type"]').forEach((input) => {
@@ -641,5 +730,5 @@ setOverallDisplay(Number(overallRange.value));
 renderGrapeTags();
 updateGrapeSuggestions("");
 populateVintageOptions();
-updateImageSearchLink("");
+renderPhotoGrid([]);
 buildLinks("ブルゴーニュ 2018");

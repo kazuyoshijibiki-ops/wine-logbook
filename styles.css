@@ -208,6 +208,10 @@ p {
   gap: 14px;
 }
 
+.full-row {
+  grid-column: 1 / -1;
+}
+
 .review-grid label {
   display: grid;
   gap: 6px;
@@ -269,6 +273,17 @@ label {
   gap: 6px;
 }
 
+.label-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.label-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -2px;
+}
+
 input, select, textarea {
   padding: 10px 12px;
   border-radius: 10px;
@@ -291,6 +306,21 @@ input, select, textarea {
   border-radius: 14px;
   border: 1px dashed #e2d5cd;
   background: #fffaf6;
+}
+
+.tag-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.tag-row .tag-input {
+  flex: 0 0 50%;
+  max-width: 50%;
+}
+
+.tag-row .tag-list {
+  flex: 0 0 auto;
 }
 
 .type-picker {
@@ -362,11 +392,84 @@ input, select, textarea {
   text-decoration: underline;
 }
 
-.tag-list {
+.photo-panel {
   margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 6px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.photo-item {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #eadfd8;
+  background: #fff;
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+}
+
+.photo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-item button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.photo-item.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.suggestions {
+  margin-top: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suggestion-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #eadfd8;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.suggestion-item span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 
 .tag {
@@ -608,5 +711,14 @@ button.ghost {
 
   .overall-row {
     grid-template-columns: 1fr;
+  }
+
+  .tag-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tag-row .tag-list {
+    justify-content: flex-start;
   }
 }

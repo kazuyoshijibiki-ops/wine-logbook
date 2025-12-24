@@ -17,6 +17,7 @@ const __dirname = path.dirname(__filename);
 const db = new Database("wine-logbook.db");
 const winesPath = path.join(__dirname, "data", "wines.json");
 const winesData = JSON.parse(fs.readFileSync(winesPath, "utf-8"));
+const pexelsApiKey = process.env.PEXELS_API_KEY;
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS reviews (
@@ -303,6 +304,34 @@ app.get("/api/wines", (req, res) => {
     return haystack.includes(query);
   });
   res.json({ items: items.slice(0, 12) });
+});
+
+app.get("/api/photos", async (req, res) => {
+  if (!pexelsApiKey) {
+    return res.json({ items: [] });
+  }
+  const query = String(req.query.query || "").trim();
+  if (!query) {
+    return res.json({ items: [] });
+  }
+  try {
+    const url = `https://api.pexels.com/v1/search?per_page=3&query=${encodeURIComponent(
+      query
+    )}`;
+    const response = await fetch(url, {
+      headers: { Authorization: pexelsApiKey },
+    });
+    if (!response.ok) {
+      return res.json({ items: [] });
+    }
+    const data = await response.json();
+    const items = (data.photos || []).map((photo) => ({
+      url: photo.src?.medium || photo.src?.small || photo.src?.original,
+    }));
+    res.json({ items: items.filter((item) => item.url) });
+  } catch (error) {
+    res.json({ items: [] });
+  }
 });
 
 app.listen(port, () => {
