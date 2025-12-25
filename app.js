@@ -3,6 +3,11 @@ const compareEl = document.getElementById("compare");
 const reviewsEl = document.getElementById("reviews");
 const linksEl = document.getElementById("purchase-links");
 const matchRateEl = document.getElementById("match-rate");
+const purchaseInfo = document.getElementById("purchase-info");
+const priceRangeEl = document.getElementById("price-range");
+const wineCommentEl = document.getElementById("wine-comment");
+const priceRangeItem = document.getElementById("price-range-item");
+const wineCommentItem = document.getElementById("wine-comment-item");
 const overallRange = document.getElementById("overall-range");
 const overallValue = document.getElementById("overall-value");
 const overallStars = document.getElementById("overall-stars");
@@ -11,11 +16,21 @@ const wineSuggestions = document.getElementById("wine-suggestions");
 const wineSuggestionList = document.getElementById("wine-suggestion-list");
 const grapeSuggestionList = document.getElementById("grape-suggestions");
 const vintageSelect = document.getElementById("vintage-select");
+const formBody = document.getElementById("form-body");
+const typePicker = document.getElementById("type-picker");
+const editTypeButton = document.getElementById("edit-type");
+const aromaFields = [
+  document.getElementById("aroma1"),
+  document.getElementById("aroma2"),
+  document.getElementById("aroma3"),
+  document.getElementById("aroma4"),
+  document.getElementById("aroma5"),
+  document.getElementById("aroma6"),
+];
 const countryInput = document.getElementById("country-input");
 const producerInput = document.getElementById("producer-input");
 const typeRadios = Array.from(document.querySelectorAll('input[name="type"]'));
-const photoGrid = document.getElementById("photo-grid");
-const imageUrlInput = document.getElementById("image-url");
+let selectedType = "";
 const grapeInput = document.getElementById("grape-input");
 const grapeAdd = document.getElementById("grape-add");
 const grapeTags = document.getElementById("grape-tags");
@@ -33,11 +48,48 @@ function setOverallDisplay(value) {
 
 overallRange.addEventListener("input", (event) => {
   setOverallDisplay(Number(event.target.value));
+  const payload = {
+    name: wineNameInput.value.trim(),
+    country: countryInput.value,
+    producer: producerInput.value,
+    grape1: document.getElementById("grape1").value,
+    grape2: document.getElementById("grape2").value,
+    grape3: document.getElementById("grape3").value,
+  };
+  const query = buildPurchaseQuery(payload);
+  if (query) {
+    linksEl.classList.remove("is-hidden");
+    buildLinks(query);
+    priceRangeItem.classList.add("is-hidden");
+    updatePurchaseInfo(payload);
+    clearTimeout(priceTimer);
+    priceTimer = setTimeout(() => {
+      fetch(`/api/price-range?query=${encodeURIComponent(query)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data || !data.ok || data.count === 0) {
+            priceRangeEl.textContent = "";
+            priceRangeItem.classList.add("is-hidden");
+            updatePurchaseInfoVisibility();
+            return;
+          }
+          priceRangeEl.textContent = `¥${data.min.toLocaleString()}〜¥${data.max.toLocaleString()}`;
+          priceRangeItem.classList.remove("is-hidden");
+          updatePurchaseInfoVisibility();
+        })
+        .catch(() => {
+          priceRangeEl.textContent = "";
+          priceRangeItem.classList.add("is-hidden");
+          updatePurchaseInfoVisibility();
+        });
+    }, 300);
+  }
 });
 
 let searchTimer = null;
 let cachedWineSuggestions = [];
-let currentPhotos = [];
+let selectedWine = null;
+let priceTimer = null;
 const grapeSuggestionsByType = {
   赤: [
     "カベルネ・ソーヴィニヨン",
@@ -125,9 +177,105 @@ const allGrapeSuggestions = Array.from(
   new Set(Object.values(grapeSuggestionsByType).flat())
 );
 
+const aromaOptionsByType = {
+  赤: {
+    果物: [
+      "クランベリー",
+      "イチゴ",
+      "ラズベリー",
+      "チェリー",
+      "ブルーベリー",
+      "カシス",
+      "ブラックチェリー",
+      "ブラックベリー",
+      "ブラックプラム",
+      "干しプラム",
+      "乾燥イチジク",
+    ],
+    "植物（緑色系）": [
+      "メントール",
+      "シダ",
+      "針葉樹林",
+      "青ピーマン",
+      "杉",
+      "トマトの葉",
+      "ブラックオリーブ",
+      "ユーカリ",
+      "ローリエ",
+      "ドライハーブ",
+    ],
+    "植物（茶色系）": ["タバコ", "紅茶", "スーボア", "土"],
+    スパイス: ["シナモン", "ナツメグ", "甘草(リコリス)", "丁子", "黒胡椒"],
+    オーク: ["ヴァニラ", "ロースト", "コーヒー", "チョコレート"],
+    動物: ["生肉", "乾いた肉", "なめし皮", "動物的なニュアンス"],
+  },
+  白: {
+    果物: [
+      "柑橘",
+      "青リンゴ",
+      "洋ナシ",
+      "花梨",
+      "白桃",
+      "アプリコット",
+      "パイナップル",
+      "マンゴー",
+      "バナナ",
+      "パッションフルーツ",
+      "マスカット",
+      "ライチ",
+    ],
+    花: ["菩提樹", "スイカズラ", "アカシア", "白バラ", "キンモクセイ"],
+    植物: ["草", "ヴェルヴェーヌ", "ミント", "タイム"],
+    "植物（染色系）": ["フレッシュアーモンド", "アーモンド", "ヘーゼルナッツ", "アニス"],
+    スパイス1: ["コリアンダー", "白コショウ", "丁子", "シナモン"],
+    ミネラル: ["海の香り", "貝殻", "石灰", "火打石", "鉱物質"],
+    "オリとの接触": ["パン・ドゥ・ミ", "トースト", "ジンジャーブレッド"],
+    "乳製品MLF": ["ヨーグルト", "クリーム", "バター"],
+    オーク樽: ["ヴァニラ", "トースト", "燻製（スモーキー）"],
+  },
+};
+
+function renderAromaOptions(type) {
+  aromaFields.forEach((select) => {
+    select.innerHTML = "";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "香りを選択";
+    select.appendChild(placeholder);
+  });
+
+  let groups = {};
+  if (type === "赤" || type === "白") {
+    groups = aromaOptionsByType[type] || {};
+  } else {
+    groups = { ...aromaOptionsByType.赤, ...aromaOptionsByType.白 };
+  }
+
+  aromaFields.forEach((select) => {
+    Object.entries(groups).forEach(([group, items]) => {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group;
+      items.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        optgroup.appendChild(option);
+      });
+      select.appendChild(optgroup);
+    });
+  });
+}
+
 async function fetchWineSuggestions(query) {
   try {
-    const response = await fetch(`/api/wines?query=${encodeURIComponent(query)}`);
+    const params = new URLSearchParams({
+      query,
+    });
+    params.set("limit", "80");
+    if (selectedType) {
+      params.set("type", selectedType);
+    }
+    const response = await fetch(`/api/wines?${params.toString()}`);
     if (!response.ok) throw new Error("API error");
     const data = await response.json();
     return data.items || [];
@@ -155,7 +303,7 @@ function renderWineSuggestionList(items) {
     wineSuggestionList.style.display = "none";
     return;
   }
-  items.slice(0, 8).forEach((wine) => {
+  items.slice(0, 24).forEach((wine) => {
     const item = document.createElement("div");
     item.className = "suggestion-item";
     const displayName = wine.name_ja || wine.name;
@@ -167,49 +315,70 @@ function renderWineSuggestionList(items) {
   wineSuggestionList.style.display = "flex";
 }
 
-function setSelectedPhoto(url) {
-  imageUrlInput.value = url || "";
-  Array.from(photoGrid.children).forEach((item) => {
-    item.classList.toggle("selected", item.dataset.url === url);
-  });
-}
-
-async function fetchPhotoSuggestions(query) {
-  try {
-    const response = await fetch(`/api/photos?query=${encodeURIComponent(query)}`);
-    if (!response.ok) throw new Error("API error");
-    const data = await response.json();
-    return data.items || [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function renderPhotoGrid(items) {
-  currentPhotos = items.slice(0, 3);
-  photoGrid.innerHTML = "";
-  if (!currentPhotos.length) {
-    imageUrlInput.value = "";
-    return;
-  }
-  currentPhotos.forEach((photo) => {
-    const card = document.createElement("div");
-    card.className = "photo-item";
-    card.dataset.url = photo.url;
-    card.innerHTML = `
-      <img src="${photo.url}" alt="ワイン写真" loading="lazy" />
-      <button type="button" aria-label="写真を削除">×</button>
-    `;
-    photoGrid.appendChild(card);
-  });
-  setSelectedPhoto(currentPhotos[0].url);
-}
 
 function setTypeSelection(value) {
   const matched = typeRadios.find((radio) => radio.value === value);
   if (matched) {
+    selectedType = value;
     matched.checked = true;
     updateGrapeSuggestions(value);
+    renderAromaOptions(value);
+  }
+}
+
+function guessTypeFromGrape(grape, title) {
+  const text = `${grape || ""} ${title || ""}`.toLowerCase();
+  const whiteHints = [
+    "riesling",
+    "chardonnay",
+    "sauvignon",
+    "chenin",
+    "pinot gris",
+    "pinot grigio",
+    "moscat",
+    "muscat",
+    "gewurztraminer",
+  ];
+  const redHints = [
+    "cabernet",
+    "merlot",
+    "pinot noir",
+    "syrah",
+    "shiraz",
+    "tempranillo",
+    "sangiovese",
+    "malbec",
+    "nebbiolo",
+  ];
+  if (whiteHints.some((hint) => text.includes(hint))) return "白";
+  if (redHints.some((hint) => text.includes(hint))) return "赤";
+  return null;
+}
+
+function setSelectByLabel(selectEl, value) {
+  if (!selectEl || !value) return;
+  const normalized = value.trim();
+  const options = Array.from(selectEl.options);
+  const matched = options.find(
+    (option) =>
+      option.value === normalized || option.textContent === normalized
+  );
+  if (matched) {
+    selectEl.value = matched.value;
+    return;
+  }
+  const matchedLoose = options.find(
+    (option) =>
+      option.value.toLowerCase() === normalized.toLowerCase() ||
+      option.textContent.toLowerCase() === normalized.toLowerCase()
+  );
+  if (matchedLoose) {
+    selectEl.value = matchedLoose.value;
+    return;
+  }
+  const fallback = options.find((option) => option.value === "その他");
+  if (fallback) {
+    selectEl.value = fallback.value;
   }
 }
 
@@ -245,13 +414,53 @@ async function applyWineAutofill(name) {
     );
   }
   if (!wine) return;
-  countryInput.value = wine.country || "";
+  selectedWine = wine;
+  const countryMap = {
+    US: "アメリカ",
+    USA: "アメリカ",
+    "United States": "アメリカ",
+    "United States of America": "アメリカ",
+    Spain: "スペイン",
+    France: "フランス",
+    Italy: "イタリア",
+    Germany: "ドイツ",
+    Argentina: "アルゼンチン",
+    Chile: "チリ",
+    Australia: "オーストラリア",
+    "New Zealand": "ニュージーランド",
+    Portugal: "ポルトガル",
+    "South Africa": "南アフリカ",
+    China: "中国",
+    Romania: "ルーマニア",
+    Russia: "ロシア",
+    Brazil: "ブラジル",
+    Greece: "ギリシャ",
+    Hungary: "ハンガリー",
+    Canada: "カナダ",
+    Bulgaria: "ブルガリア",
+    Georgia: "ジョージア",
+    Japan: "日本",
+    UK: "イギリス",
+    England: "イギリス",
+    Scotland: "イギリス",
+  };
+  const rawCountry = wine.country || "";
+  const countryLabel =
+    countryMap[rawCountry] ||
+    countryMap[rawCountry.trim()] ||
+    countryMap[rawCountry.trim().toLowerCase()] ||
+    rawCountry;
+  setSelectByLabel(countryInput, countryLabel);
   producerInput.value = wine.producer || "";
   if (wine.vintage) {
     vintageSelect.value = String(wine.vintage);
   }
   if (wine.type) {
-    setTypeSelection(wine.type);
+    const guessed =
+      wine.type === "その他" ? guessTypeFromGrape(wine.grape, wine.name) : null;
+    setTypeSelection(guessed || wine.type);
+    formBody.classList.add("is-visible");
+    lockTypePicker();
   }
   grapeSelections.length = 0;
   if (wine.grape) {
@@ -307,7 +516,6 @@ wineNameInput.addEventListener("input", (event) => {
   if (!query) {
     wineSuggestions.innerHTML = "";
     wineSuggestionList.style.display = "none";
-    renderPhotoGrid([]);
     return;
   }
   const matched = cachedWineSuggestions.find(
@@ -325,8 +533,6 @@ wineNameInput.addEventListener("input", (event) => {
     if (exact) {
       applyWineAutofill(exact.name);
     }
-    const photos = await fetchPhotoSuggestions(`${query} wine bottle`);
-    renderPhotoGrid(photos);
   }, 200);
 });
 
@@ -349,25 +555,38 @@ wineNameInput.addEventListener("blur", () => {
   }, 150);
 });
 
-photoGrid.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  const item = event.target.closest(".photo-item");
-  if (!item) return;
-  if (button) {
-    const url = item.dataset.url;
-    currentPhotos = currentPhotos.filter((photo) => photo.url !== url);
-    renderPhotoGrid(currentPhotos);
-    if (currentPhotos.length === 1) {
-      setSelectedPhoto(currentPhotos[0].url);
-    }
-    return;
-  }
-  setSelectedPhoto(item.dataset.url);
-});
+function lockTypePicker() {
+  typePicker.classList.add("is-locked");
+  document.querySelectorAll('input[name="type"]').forEach((input) => {
+    input.disabled = true;
+  });
+  editTypeButton.style.display = "inline-flex";
+}
+
+function unlockTypePicker() {
+  typePicker.classList.remove("is-locked");
+  document.querySelectorAll('input[name="type"]').forEach((input) => {
+    input.disabled = false;
+  });
+  editTypeButton.style.display = "none";
+}
 
 document.querySelectorAll('input[name="type"]').forEach((input) => {
   input.addEventListener("change", (event) => {
-    updateGrapeSuggestions(event.target.value);
+    selectedType = event.target.value;
+    updateGrapeSuggestions(selectedType);
+    renderAromaOptions(selectedType);
+    aromaFields.forEach((field) => {
+      field.value = "";
+    });
+    wineSuggestions.innerHTML = "";
+    wineSuggestionList.style.display = "none";
+    formBody.classList.add("is-visible");
+    lockTypePicker();
+    const currentQuery = wineNameInput.value.trim();
+    if (currentQuery) {
+      fetchWineSuggestions(currentQuery).then(renderWineSuggestions);
+    }
   });
 });
 
@@ -588,10 +807,10 @@ function renderReviews(reviews) {
 function buildLinks(query) {
   const encoded = encodeURIComponent(query);
   const links = [
+    { label: "Vivinoで探す", url: `https://www.vivino.com/search/wines?q=${encoded}` },
     { label: "楽天で探す", url: `https://search.rakuten.co.jp/search/mall/${encoded}/` },
     { label: "Amazonで探す", url: `https://www.amazon.co.jp/s?k=${encoded}` },
     { label: "Yahooで探す", url: `https://shopping.yahoo.co.jp/search?p=${encoded}` },
-    { label: "Vivinoで探す", url: `https://www.vivino.com/search/wines?q=${encoded}` },
   ];
 
   linksEl.innerHTML = "";
@@ -603,6 +822,40 @@ function buildLinks(query) {
     anchor.textContent = item.label;
     linksEl.appendChild(anchor);
   });
+}
+
+function buildPurchaseQuery(payload) {
+  const grape = [payload.grape1, payload.grape2, payload.grape3]
+    .map((value) => (value || "").trim())
+    .filter(Boolean)
+    .join(" ");
+  return [payload.name, payload.country, payload.producer, grape]
+    .map((value) => (value || "").trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+function updatePurchaseInfo(payload) {
+  const description = (selectedWine?.description || "").trim();
+  if (description) {
+    wineCommentEl.textContent = description;
+    wineCommentItem.classList.remove("is-hidden");
+  } else {
+    wineCommentEl.textContent = "";
+    wineCommentItem.classList.add("is-hidden");
+  }
+  updatePurchaseInfoVisibility();
+}
+
+function updatePurchaseInfoVisibility() {
+  const hasAny =
+    !priceRangeItem.classList.contains("is-hidden") ||
+    !wineCommentItem.classList.contains("is-hidden");
+  if (hasAny) {
+    purchaseInfo.classList.remove("is-hidden");
+  } else {
+    purchaseInfo.classList.add("is-hidden");
+  }
 }
 
 async function postReview(payload) {
@@ -625,9 +878,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(form);
   const payload = Object.fromEntries(data.entries());
-  const aromaNotes = Array.from(
-    document.querySelectorAll('input[name="aroma"]:checked')
-  ).map((input) => input.value);
+  const aromaNotes = aromaFields.map((field) => field.value).filter(Boolean);
   const grape = [payload.grape1, payload.grape2, payload.grape3]
     .map((value) => (value || "").trim())
     .filter(Boolean)
@@ -702,11 +953,18 @@ form.addEventListener("submit", async (event) => {
     finishSelf: payload.finish_self,
     finishTeacher: payload.finish_teacher,
   });
-  buildLinks(payload.name);
+  linksEl.classList.remove("is-hidden");
+  buildLinks(buildPurchaseQuery(payload));
+  priceRangeItem.classList.add("is-hidden");
+  updatePurchaseInfo(payload);
   form.reset();
   setOverallDisplay(Number(overallRange.value));
   grapeSelections.length = 0;
   renderGrapeTags();
+  aromaFields.forEach((field) => {
+    field.value = "";
+  });
+  selectedWine = null;
 });
 
 renderReviews(localReviews);
@@ -730,5 +988,16 @@ setOverallDisplay(Number(overallRange.value));
 renderGrapeTags();
 updateGrapeSuggestions("");
 populateVintageOptions();
-renderPhotoGrid([]);
-buildLinks("ブルゴーニュ 2018");
+renderAromaOptions("");
+if (document.querySelector('input[name="type"]:checked')) {
+  formBody.classList.add("is-visible");
+  lockTypePicker();
+}
+linksEl.classList.add("is-hidden");
+purchaseInfo.classList.add("is-hidden");
+priceRangeItem.classList.add("is-hidden");
+wineCommentItem.classList.add("is-hidden");
+
+editTypeButton.addEventListener("click", () => {
+  unlockTypePicker();
+});

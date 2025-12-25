@@ -18,6 +18,7 @@ const db = new Database("wine-logbook.db");
 const winesPath = path.join(__dirname, "data", "wines.json");
 const winesData = JSON.parse(fs.readFileSync(winesPath, "utf-8"));
 const pexelsApiKey = process.env.PEXELS_API_KEY;
+const rakutenAppId = process.env.RAKUTEN_APP_ID;
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS reviews (
@@ -285,10 +286,18 @@ app.get("/api/reviews", (req, res) => {
 
 app.get("/api/wines", (req, res) => {
   const query = String(req.query.query || "").trim().toLowerCase();
+  const typeFilter = String(req.query.type || "").trim();
+  const limit = Math.min(Math.max(Number(req.query.limit) || 36, 1), 120);
   if (!query) {
-    return res.json({ items: winesData.slice(0, 12) });
+    const items = typeFilter
+      ? winesData.filter((wine) => wine.type === typeFilter).slice(0, limit)
+      : winesData.slice(0, limit);
+    return res.json({ items });
   }
   const items = winesData.filter((wine) => {
+    if (typeFilter && wine.type !== typeFilter) {
+      return false;
+    }
     const haystack = [
       wine.name,
       wine.name_ja,
@@ -303,36 +312,40 @@ app.get("/api/wines", (req, res) => {
       .toLowerCase();
     return haystack.includes(query);
   });
-  res.json({ items: items.slice(0, 12) });
+  res.json({ items: items.slice(0, limit) });
 });
 
-app.get("/api/photos", async (req, res) => {
-  if (!pexelsApiKey) {
-    return res.json({ items: [] });
-  }
+app.get("/api/price-range", async (req, res) => {
   const query = String(req.query.query || "").trim();
-  if (!query) {
-    return res.json({ items: [] });
+  const limit = Math.min(Number(req.query.limit) || 10, 30);
+  if (!rakutenAppId || !query) {
+    return res.json({ ok: false });
   }
   try {
-    const url = `https://api.pexels.com/v1/search?per_page=3&query=${encodeURIComponent(
+    const url = `https://app.rakuten.co.jp/services/api/IchibaItem/Search/20170706?applicationId=${rakutenAppId}&keyword=${encodeURIComponent(
       query
-    )}`;
-    const response = await fetch(url, {
-      headers: { Authorization: pexelsApiKey },
-    });
+    )}&hits=${limit}&page=1&format=json`;
+    const response = await fetch(url);
     if (!response.ok) {
-      return res.json({ items: [] });
+      return res.json({ ok: false });
     }
     const data = await response.json();
-    const items = (data.photos || []).map((photo) => ({
-      url: photo.src?.medium || photo.src?.small || photo.src?.original,
-    }));
-    res.json({ items: items.filter((item) => item.url) });
+    const prices = (data.Items || [])
+      .map((item) => item.Item || {})
+      .map((item) => Number(item.itemPrice))
+      .filter((price) => Number.isFinite(price));
+    if (!prices.length) {
+      return res.json({ ok: true, count: 0 });
+    }
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    const avg = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+    res.json({ ok: true, count: prices.length, min, max, avg });
   } catch (error) {
-    res.json({ items: [] });
+    res.json({ ok: false });
   }
 });
+
 
 app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);

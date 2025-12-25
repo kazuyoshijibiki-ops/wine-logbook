@@ -13,7 +13,12 @@
 
     <header class="site-header">
       <div class="brand">
-        <span class="brand-mark">WL</span>
+        <span class="brand-mark" aria-label="Wine Logbook emblem">
+          <span class="brand-mark-top">Maison</span>
+          <span class="brand-mark-main">WL</span>
+          <span class="brand-mark-bottom">Vigneron</span>
+          <span class="brand-mark-rows" aria-hidden="true"></span>
+        </span>
         <div>
           <p class="brand-sub">ワイン自己評価</p>
           <h1>Wine Logbook</h1>
@@ -39,18 +44,32 @@
                     min="0"
                     max="5"
                     step="0.1"
-                    value="3.5"
+                    value="0"
                     name="overall"
                     id="overall-range"
                   />
                   <span class="overall-readout">
-                    <span class="stars" id="overall-stars" style="--rating: 3.5"></span>
-                    <span id="overall-value" class="overall-value">3.5</span>
+                    <span class="stars" id="overall-stars" style="--rating: 0"></span>
+                    <span id="overall-value" class="overall-value">0.0</span>
                   </span>
                 </div>
               </label>
-              <div class="overall-actions">
-                <div class="links" id="purchase-links"></div>
+                <div class="overall-actions">
+                  <div class="links is-hidden" id="purchase-links"></div>
+                  <div class="purchase-info is-hidden" id="purchase-info">
+                  <div class="info-item" id="price-range-item">
+                    <span>価格帯</span>
+                    <strong id="price-range">-</strong>
+                  </div>
+                  <div class="info-item" id="wine-comment-item">
+                    <span>ひとこと</span>
+                    <strong id="wine-comment">-</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="primary" type="submit" form="wine-form">レビューを保存</button>
+                <span class="hint">保存先: サーバー（API接続時）</span>
               </div>
             </div>
           </div>
@@ -66,9 +85,11 @@
             <label class="type-pill"><input type="radio" name="type" value="オレンジ" />オレンジ</label>
             <label class="type-pill"><input type="radio" name="type" value="酒精強化" />酒精強化</label>
             <label class="type-pill"><input type="radio" name="type" value="その他" />その他</label>
+            <button type="button" class="edit-type" id="edit-type">編集</button>
           </div>
           <p class="helper">タイプを選ぶと品種候補が切り替わります</p>
-          <div class="grid">
+          <div class="form-body" id="form-body">
+            <div class="grid">
             <label>
               ワイン名
               <input
@@ -79,15 +100,34 @@
                 required
               />
               <div class="suggestions" id="wine-suggestion-list"></div>
-              <div class="photo-panel">
-                <span class="label-sub">写真候補（3枚）</span>
-                <div class="photo-grid" id="photo-grid"></div>
-                <input type="hidden" name="image_url" id="image-url" />
-              </div>
             </label>
             <label>
               国
-              <input name="country" id="country-input" placeholder="フランス" required />
+              <select name="country" id="country-input" required>
+                <option value="">選択してください</option>
+                <option>フランス</option>
+                <option>イタリア</option>
+                <option>スペイン</option>
+                <option>アメリカ</option>
+                <option>アルゼンチン</option>
+                <option>オーストラリア</option>
+                <option>中国</option>
+                <option>南アフリカ</option>
+                <option>チリ</option>
+                <option>ドイツ</option>
+                <option>ポルトガル</option>
+                <option>ルーマニア</option>
+                <option>ロシア</option>
+                <option>ブラジル</option>
+                <option>ギリシャ</option>
+                <option>ニュージーランド</option>
+                <option>ハンガリー</option>
+                <option>カナダ</option>
+                <option>ブルガリア</option>
+                <option>ジョージア</option>
+                <option>日本</option>
+                <option>その他</option>
+              </select>
             </label>
             <label>
               年代
@@ -97,7 +137,7 @@
               生産者
               <input name="producer" id="producer-input" placeholder="ドメーヌA" />
             </label>
-            <label class="full-row">
+            <label class="full-row section-block">
               <span class="label-title">品種</span>
               <span class="label-sub">（最大3種）</span>
               <div class="tag-row">
@@ -117,24 +157,24 @@
               <input type="hidden" name="grape2" id="grape2" />
               <input type="hidden" name="grape3" id="grape3" />
             </label>
-          </div>
-          <datalist id="wine-suggestions"></datalist>
+            </div>
+            <datalist id="wine-suggestions"></datalist>
 
-          <h3>香り</h3>
-          <div class="aroma-grid">
-            <label><input type="checkbox" name="aroma" value="果物" /> 果物</label>
-            <label><input type="checkbox" name="aroma" value="花" /> 花</label>
-            <label><input type="checkbox" name="aroma" value="植物" /> 植物</label>
-            <label><input type="checkbox" name="aroma" value="植物（染色系）" /> 植物（染色系）</label>
-            <label><input type="checkbox" name="aroma" value="スパイス1" /> スパイス1</label>
-            <label><input type="checkbox" name="aroma" value="スパイス2" /> スパイス2</label>
-            <label><input type="checkbox" name="aroma" value="ミネラル" /> ミネラル</label>
-            <label><input type="checkbox" name="aroma" value="オリとの接触" /> オリとの接触</label>
-            <label><input type="checkbox" name="aroma" value="オーク樽" /> オーク樽</label>
-          </div>
+            <label class="full-row section-block">
+              <span class="label-title">香り</span>
+              <div class="aroma-selects">
+                <select name="aroma1" id="aroma1"></select>
+                <select name="aroma2" id="aroma2"></select>
+                <select name="aroma3" id="aroma3"></select>
+                <select name="aroma4" id="aroma4"></select>
+                <select name="aroma5" id="aroma5"></select>
+                <select name="aroma6" id="aroma6"></select>
+              </div>
+              <p class="helper">種類を選ぶと香り候補が切り替わります</p>
+            </label>
 
-          <h3>味わい（あなた / 先生）</h3>
-          <div class="taste-box">
+            <h3 class="section-block-title">味わい（あなた / 先生）</h3>
+            <div class="taste-box">
             <div class="taste-grid">
               <div class="taste-item">
                 <p>① 甘/辛</p>
@@ -254,6 +294,7 @@
           <div class="actions">
             <button class="primary" type="submit">レビューを保存</button>
             <span class="hint">保存先: サーバー（API接続時）</span>
+          </div>
           </div>
         </form>
       </section>
